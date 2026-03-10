@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MoneyLab - Personal Finance Dashboard</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#fdfbfb">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  
+  <div class="background-anim">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="app-container">
+    <header class="top-nav fade-in">
+      <div class="user-info">
+        <h1>Hello, Investor <span class="wave">👋</span></h1>
+        <p class="subtitle">Welcome to your daily financial dashboard</p>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: center;">
+        <button id="theme-toggle" class="btn btn-icon" aria-label="Toggle dark mode" style="padding: 10px; border-radius: 50%; width: 42px; height: 42px; display: flex; justify-content: center; align-items: center; background: var(--surface); color: var(--text); border: 1px solid rgba(15,22,40,0.04); box-shadow: var(--elevation-1);">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+        <div class="streak-badge glass-badge">
+          <i class="fa-solid fa-fire"></i> <span id="streak-count">0</span> Day Streak
+        </div>
+      </div>
+    </header>
+
+    <nav class="horizontal-nav fade-in delay-1">
+      <a href="crypto.html" class="nav-pill pill-crypto hover-transform tilt-card">
+        <div class="pill-inner card-3d-inner">
+          <span class="pill-icon"><i class="fa-brands fa-bitcoin"></i></span>
+          <div class="pill-text">
+            <strong>Bitcoin & Crypto</strong>
+            <small>Understand the future of money</small>
+          </div>
+        </div>
+      </a>
+      <a href="analysis.html" class="nav-pill pill-analysis hover-transform tilt-card">
+        <div class="pill-inner card-3d-inner">
+          <span class="pill-icon"><i class="fa-solid fa-chart-candlestick"></i></span>
+          <div class="pill-text">
+            <strong>Technical Analysis</strong>
+            <small>Master the charts and indicators</small>
+          </div>
+        </div>
+      </a>
+      <a href="news.html" class="nav-pill pill-news hover-transform tilt-card">
+        <div class="pill-inner card-3d-inner">
+          <span class="pill-icon"><i class="fa-solid fa-newspaper"></i></span>
+          <div class="pill-text">
+            <strong>Market News</strong>
+            <small>Daily breakdown of global markets</small>
+          </div>
+        </div>
+      </a>
+    </nav>
+
+    <main class="dashboard-content grid-main">
+      <section class="progress-section fade-in delay-2 tilt-card">
+        <div class="card glass-card">
+          <div class="card-3d-inner">
+            <div class="progress-header">
+              <h3>Overall Progress</h3>
+              <span id="lessons-count" class="badge">0 / 17 Lessons</span>
+            </div>
+            
+            <div class="progress-circle-wrap">
+              <svg class="progress-ring" viewBox="0 0 120 120">
+                <defs>
+                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#4facfe" />
+                    <stop offset="100%" stop-color="#00f2fe" />
+                  </linearGradient>
+                </defs>
+                <circle class="ring-bg" cx="60" cy="60" r="50"></circle>
+                <circle class="ring-fill" cx="60" cy="60" r="50" id="main-progress-ring" stroke="url(#ringGrad)"></circle>
+              </svg>
+              <div class="progress-ring-text">
+                <span id="progress-percent">0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="daily-lesson fade-in delay-2 tilt-card">
+        <div class="card premium-card glass-card" onclick="window.location.href='stocks.html'">
+          <div class="card-3d-inner">
+            <h2 class="section-title">Today's Focus</h2>
+            <div class="premium-content">
+              <div class="card-icon floating"><i class="fa-solid fa-chart-line"></i></div>
+              <div class="card-text">
+                <h3 class="gradient-text">Stock Market Basics</h3>
+                <p>Day <span id="stock-day">1</span>: <span id="stock-topic">What is a stock?</span></p>
+              </div>
+            </div>
+            <div class="card-action pulse-arrow">
+              Start Lesson <i class="fa-solid fa-arrow-right"></i>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="fact-section fade-in delay-3 tilt-card full-width">
+        <div class="fact-card glass-card">
+          <div class="card-3d-inner fact-flex">
+            <div class="fact-icon floating-slow"><i class="fa-solid fa-lightbulb"></i></div>
+            <div class="fact-text">
+              <h4>Money Fact of the Day</h4>
+              <p id="daily-fact">The New York Stock Exchange (NYSE) traded over 1.1 trillion shares in 2023.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="./script.js"></script>
+</body>
+</html>

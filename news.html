@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MoneyLab - Financial News</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="page-header fade-in" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <a href="index.html" class="back-btn" aria-label="Go back" style="display: inline-flex; justify-content: center; align-items: center; width: 40px; height: 40px; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2 style="margin: 0;">Market News</h2>
+      </div>
+      <button id="theme-toggle" class="btn btn-icon" aria-label="Toggle dark mode" style="padding: 10px; border-radius: 50%; width: 42px; height: 42px; display: flex; justify-content: center; align-items: center; background: var(--surface); color: var(--text); border: 1px solid rgba(15,22,40,0.04); box-shadow: var(--elevation-1);">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </header>
+
+    <main class="dashboard-content fade-in delay-1">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 class="section-title" style="margin: 0;">Latest Updates</h3>
+        <div class="muted small" id="news-last-updated">Last updated: <time>—</time></div>
+      </div>
+      <div id="news-container" style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- Filled via JS -->
+      </div>
+    </main>
+  </div>
+  <script src="./script.js"></script>
+</body>
+</html>

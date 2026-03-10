@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MoneyLab - Technical Analysis</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <header class="page-header fade-in" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <a href="index.html" class="back-btn" aria-label="Go back" style="display: inline-flex; justify-content: center; align-items: center; width: 40px; height: 40px; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2 style="margin: 0;">Technical Analysis</h2>
+      </div>
+      <button id="theme-toggle" class="btn btn-icon" aria-label="Toggle dark mode" style="padding: 10px; border-radius: 50%; width: 42px; height: 42px; display: flex; justify-content: center; align-items: center; background: var(--surface); color: var(--text); border: 1px solid rgba(15,22,40,0.04); box-shadow: var(--elevation-1);">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </header>
+
+    <main class="dashboard-content fade-in delay-1">
+      
+      <div id="lesson-view" style="display: none;">
+        <div class="lesson-content">
+          <h2 id="current-lesson-title">Lesson Title</h2>
+          <div id="current-lesson-text"></div>
+          
+          <div class="chart-container" id="chart-wrapper">
+            <canvas id="analysisChart"></canvas>
+          </div>
+          
+          <p id="chart-explanation" class="mt-3" style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5;"></p>
+        </div>
+        
+        <div class="lesson-navigation">
+          <button class="btn btn-disabled" id="prev-lesson-btn" onclick="app.prevLesson()"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+          <button class="btn btn-primary" id="next-lesson-btn" onclick="app.nextLesson()">Next <i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </div>
+      
+      <div id="list-view">
+        <h3 class="section-title">Your Lessons</h3>
+        <div class="lesson-list" id="analysis-lesson-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="./script.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      initAnalysisPage();
+    });
+    
+    const analysisApp = {
+      chart: null,
+      currentLessonIdx: 0,
+      state: loadState(),
+      init() {
+        this.renderList();
+      },
+      renderList() {
+        document.getElementById('lesson-view').style.display = 'none';
+        document.getElementById('list-view').style.display = 'block';
+        
+        const listEl = document.getElementById('analysis-lesson-list');
+        listEl.innerHTML = '';
+        
+        LESSONS.analysis.forEach((lesson, idx) => {
+          const isCompleted = idx < this.state.analysisCompleted;
+          const isUnlocked = idx === this.state.analysisCompleted;
+          const isLocked = idx > this.state.analysisCompleted;
+          
+          let statusClass = 'locked';
+          let statusIcon = '<i class="fa-solid fa-lock"></i>';
+          
+          if (isCompleted) {
+            statusClass = 'completed';
+            statusIcon = '<i class="fa-solid fa-check"></i>';
+          } else if (isUnlocked) {
+            statusClass = 'unlocked';
+            statusIcon = '<i class="fa-solid fa-play"></i>';
+          }
+          
+          const el = document.createElement('div');
+          el.className = `lesson-item ${statusClass}`;
+          el.innerHTML = `
+            <div class="lesson-day-badge">D${lesson.day}</div>
+            <div class="lesson-meta">
+              <h4>${lesson.title}</h4>
+              <p>${lesson.desc}</p>
+            </div>
+            <div class="lesson-status">${statusIcon}</div>
+          `;
+          
+          if (!isLocked) {
+           el.onclick = () => this.openLesson(idx);
+          }
+          
+          listEl.appendChild(el);
+        });
+      },
+      openLesson(idx) {
+        this.currentLessonIdx = idx;
+        document.getElementById('list-view').style.display = 'none';
+        document.getElementById('lesson-view').style.display = 'block';
+        
+        const lesson = LESSONS.analysis[idx];
+        document.getElementById('current-lesson-title').innerText = `Day ${lesson.day}: ${lesson.title}`;
+        
+        let text = '';
+        let showChart = false;
+        let explanation = '';
+        
+        if (idx === 0) {
+          text = "<p>A <strong>Moving Average (MA)</strong> smooths out price data to create a single flowing line. It helps traders identify the direction of a trend.</p>";
+          showChart = true;
+          explanation = "The yellow line represents the Moving Average, smoothing out the daily volatile price changes shown by the white line.";
+        } else if (idx === 1) {
+          text = "<p>The <strong>Relative Strength Index (RSI)</strong> measures the speed and change of price movements on a scale from 0 to 100.</p><p>Over 70 means an asset might be 'overbought' (expensive) and under 30 means it might be 'oversold' (cheap).</p>";
+          showChart = false;
+        } else if (idx === 2) {
+          text = "<p>The <strong>MACD</strong> turns two moving averages into an oscillator. When the two lines cross, it often signals a change in market momentum.</p>";
+          showChart = false;
+        } else if (idx === 3) {
+          text = "<p><strong>Trendlines</strong> are diagonal lines drawn on charts to connect price points, helping to visualize current trends and potential turning points.</p>";
+          showChart = false;
+        } else if (idx === 4) {
+          text = "<p><strong>Support</strong> is a price level where a downtrend tends to pause (a floor). <strong>Resistance</strong> is where an uptrend tends to pause (a ceiling).</p>";
+          showChart = true;
+          explanation = "Notice how the price 'bounces' between the Support (green line) and Resistance (red line).";
+        } else if (idx === 5) {
+          text = "<p><strong>Volume</strong> represents the number of shares traded. High volume confirms a trend is strong, while low volume suggests it might be weak.</p>";
+          showChart = false;
+        }
+        
+        document.getElementById('current-lesson-text').innerHTML = text;
+        
+        const chartWrapper = document.getElementById('chart-wrapper');
+        const expEl = document.getElementById('chart-explanation');
+        
+        if (showChart) {
+          chartWrapper.style.display = 'block';
+          expEl.style.display = 'block';
+          expEl.innerText = explanation;
+          setTimeout(() => this.drawChart(idx), 100);
+        } else {
+          chartWrapper.style.display = 'none';
+          expEl.style.display = 'none';
+        }
+        
+        const prevBtn = document.getElementById('prev-lesson-btn');
+        const nextBtn = document.getElementById('next-lesson-btn');
+        
+        prevBtn.className = idx === 0 ? 'btn btn-disabled' : 'btn btn-primary';
+        
+        if (idx === this.state.analysisCompleted) {
+          nextBtn.innerHTML = 'Complete Lesson <i class="fa-solid fa-check"></i>';
+          nextBtn.className = 'btn btn-primary';
+        } else if (idx < this.state.analysisCompleted) {
+          nextBtn.innerHTML = 'Next Lesson <i class="fa-solid fa-arrow-right"></i>';
+          nextBtn.className = idx === LESSONS.analysis.length - 1 ? 'btn btn-disabled' : 'btn btn-primary';
+        }
+      },
+      prevLesson() {
+        if (this.currentLessonIdx > 0) {
+          this.openLesson(this.currentLessonIdx - 1);
+        }
+      },
+      nextLesson() {
+        if (this.currentLessonIdx === this.state.analysisCompleted) {
+          this.state.analysisCompleted += 1;
+          saveState(this.state);
+        }
+        
+        if (this.currentLessonIdx < LESSONS.analysis.length - 1) {
+          if (this.currentLessonIdx + 1 <= this.state.analysisCompleted) {
+            this.openLesson(this.currentLessonIdx + 1);
+          } else {
+            this.renderList();
+          }
+        } else {
+          this.renderList();
+        }
+      },
+      drawChart(lessonIdx) {
+        if (this.chart) {
+          this.chart.destroy();
+        }
+        
+        const ctx = document.getElementById('analysisChart').getContext('2d');
+        
+        let labels = Array.from({length: 30}, (_, i) => `Day ${i+1}`);
+        let priceData = [];
+        let p = 100;
+        for(let i=0; i<30; i++) {
+          p += (Math.random() - 0.45) * 5;
+          priceData.push(p);
+        }
+        
+        let datasets = [{
+          label: 'Price',
+          data: priceData,
+          borderColor: '#ffffff',
+          tension: 0.1,
+          borderWidth: 2,
+          pointRadius: 0
+        }];
+
+        if (lessonIdx === 0) {
+          // Add Moving Average
+          let maData = [];
+          for(let i=0; i<30; i++) {
+            if(i < 4) maData.push(null);
+            else {
+              let sum = 0;
+              for(let j=0; j<5; j++) sum += priceData[i-j];
+              maData.push(sum/5);
+            }
+          }
+          datasets.push({
+            label: '5-Day MA',
+            data: maData,
+            borderColor: '#ff9b00',
+            borderWidth: 2,
+            tension: 0.4,
+            pointRadius: 0
+          });
+        }
+        
+        let options = {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+             x: { display: false },
+             y: { 
+               grid: { color: 'rgba(255, 255, 255, 0.05)' } 
+             }
+          }
+        };
+
+        if (lessonIdx === 4) {
+          // Support and Resistance annotations
+          const max = Math.max(...priceData);
+          const min = Math.min(...priceData);
+          
+          datasets.push({
+            label: 'Resistance',
+            data: Array(30).fill(max + 2),
+            borderColor: '#ff3366',
+            borderWidth: 1,
+            borderDash: [5, 5],
+            pointRadius: 0
+          });
+          
+          datasets.push({
+            label: 'Support',
+            data: Array(30).fill(min - 2),
+            borderColor: '#00ff9d',
+            borderWidth: 1,
+            borderDash: [5, 5],
+            pointRadius: 0
+          });
+        }
+
+        this.chart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: datasets
+          },
+          options: options
+        });
+      }
+    };
+    
+    window.app = analysisApp;
+    function initAnalysisPage() {
+      analysisApp.init();
+    }
+  </script>
+</body>
+</html>

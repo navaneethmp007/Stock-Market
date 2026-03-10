@@ -1,0 +1,17 @@
+{
+  "name": "MoneyLab",
+  "short_name": "MoneyLab",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#00f0ff",
+  "description": "A modern personal finance learning app.",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

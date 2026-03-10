@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MoneyLab - Stock Market Learning</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1/dist/chartjs-adapter-luxon.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@0.2.1/dist/chartjs-chart-financial.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <header class="page-header fade-in" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <a href="index.html" class="back-btn" aria-label="Go back" style="display: inline-flex; justify-content: center; align-items: center; width: 40px; height: 40px; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2 style="margin: 0;">Stock Market</h2>
+      </div>
+      <button id="theme-toggle" class="btn btn-icon" aria-label="Toggle dark mode" style="padding: 10px; border-radius: 50%; width: 42px; height: 42px; display: flex; justify-content: center; align-items: center; background: var(--surface); color: var(--text); border: 1px solid rgba(15,22,40,0.04); box-shadow: var(--elevation-1);">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </header>
+
+    <main class="dashboard-content fade-in delay-1">
+      <div id="lesson-view" style="display: none;">
+        <div class="lesson-content">
+          <h2 id="current-lesson-title">Lesson Title</h2>
+          <div id="current-lesson-text"></div>
+          
+          <div class="chart-container" id="chart-wrapper">
+            <canvas id="stockChart"></canvas>
+          </div>
+          
+          <p id="chart-explanation" class="mt-3" style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5;"></p>
+        </div>
+        
+        <div class="lesson-navigation">
+          <button class="btn btn-disabled" id="prev-lesson-btn" onclick="app.prevLesson()"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+          <button class="btn btn-primary" id="next-lesson-btn" onclick="app.nextLesson()">Next <i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </div>
+      
+      <div id="list-view">
+        <h3 class="section-title">Your Lessons</h3>
+        <div class="lesson-list" id="stocks-lesson-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="./script.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      initStocksPage();
+    });
+    
+    const stocksApp = {
+      chart: null,
+      currentLessonIdx: 0,
+      state: loadState(),
+      init() {
+        this.renderList();
+      },
+      renderList() {
+        document.getElementById('lesson-view').style.display = 'none';
+        document.getElementById('list-view').style.display = 'block';
+        
+        const listEl = document.getElementById('stocks-lesson-list');
+        listEl.innerHTML = '';
+        
+        LESSONS.stocks.forEach((lesson, idx) => {
+          const isCompleted = idx < this.state.stocksCompleted;
+          const isUnlocked = idx === this.state.stocksCompleted;
+          const isLocked = idx > this.state.stocksCompleted;
+          
+          let statusClass = 'locked';
+          let statusIcon = '<i class="fa-solid fa-lock"></i>';
+          
+          if (isCompleted) {
+            statusClass = 'completed';
+            statusIcon = '<i class="fa-solid fa-check"></i>';
+          } else if (isUnlocked) {
+            statusClass = 'unlocked';
+            statusIcon = '<i class="fa-solid fa-play"></i>';
+          }
+          
+          const el = document.createElement('div');
+          el.className = `lesson-item ${statusClass}`;
+          el.innerHTML = `
+            <div class="lesson-day-badge">D${lesson.day}</div>
+            <div class="lesson-meta">
+              <h4>${lesson.title}</h4>
+              <p>${lesson.desc}</p>
+            </div>
+            <div class="lesson-status">${statusIcon}</div>
+          `;
+          
+          if (!isLocked) {
+           el.onclick = () => this.openLesson(idx);
+          }
+          
+          listEl.appendChild(el);
+        });
+      },
+      openLesson(idx) {
+        this.currentLessonIdx = idx;
+        document.getElementById('list-view').style.display = 'none';
+        document.getElementById('lesson-view').style.display = 'block';
+        
+        const lesson = LESSONS.stocks[idx];
+        document.getElementById('current-lesson-title').innerText = `Day ${lesson.day}: ${lesson.title}`;
+        
+        let text = '';
+        let showChart = false;
+        let explanation = '';
+        
+        if (idx === 0) {
+          text = "<p>A stock represents a share in the ownership of a company. When you buy a stock, you become a part-owner of that business.</p><p>Think of a company like a giant pizza. If you buy a slice, you own a part of that pizza. Companies slice themselves up into millions of shares so people can buy them.</p>";
+          showChart = true;
+          explanation = "This is a simulated Candlestick chart representing stock prices. Green implies price went up, Red implies it went down. Hover over them to see Open, High, Low, and Close prices.";
+        } else if (idx === 1) {
+          text = "<p>A 'share' is the smallest unit of a stock. If a company issues 1,000 shares, and you buy 10, you own 1% of the company.</p>";
+          showChart = false;
+        } else if (idx === 2) {
+          text = "<p>Companies issue stocks to raise money. They use this money to build new factories, hire people, or invent new products.</p><p>By selling parts of the company, the founders don't have to borrow from a bank and pay interest.</p>";
+        } else if (idx === 3) {
+          text = "<p>A stock exchange is a market where buyers and sellers come together to trade shares. Examples are the New York Stock Exchange (NYSE) or NASDAQ.</p>";
+        } else if (idx === 4) {
+          text = "<p>Stock prices move based on <strong>Supply and Demand</strong>.</p><p>If many people want to buy a stock (Demand) and few want to sell (Supply), the price goes UP.</p><p>If many people want to sell and few want to buy, the price goes DOWN.</p>";
+          showChart = true;
+          explanation = "Notice how the price fluctuates over time. These movements form trends that traders try to predict.";
+        }
+        
+        document.getElementById('current-lesson-text').innerHTML = text;
+        
+        const chartWrapper = document.getElementById('chart-wrapper');
+        const expEl = document.getElementById('chart-explanation');
+        
+        if (showChart) {
+          chartWrapper.style.display = 'block';
+          expEl.style.display = 'block';
+          expEl.innerText = explanation;
+          setTimeout(() => this.drawChart(), 100);
+        } else {
+          chartWrapper.style.display = 'none';
+          expEl.style.display = 'none';
+        }
+        
+        const prevBtn = document.getElementById('prev-lesson-btn');
+        const nextBtn = document.getElementById('next-lesson-btn');
+        
+        prevBtn.className = idx === 0 ? 'btn btn-disabled' : 'btn btn-primary';
+        
+        if (idx === this.state.stocksCompleted) {
+          nextBtn.innerHTML = 'Complete Lesson <i class="fa-solid fa-check"></i>';
+          nextBtn.className = 'btn btn-primary';
+        } else if (idx < this.state.stocksCompleted) {
+          nextBtn.innerHTML = 'Next Lesson <i class="fa-solid fa-arrow-right"></i>';
+          nextBtn.className = idx === LESSONS.stocks.length - 1 ? 'btn btn-disabled' : 'btn btn-primary';
+        }
+      },
+      prevLesson() {
+        if (this.currentLessonIdx > 0) {
+          this.openLesson(this.currentLessonIdx - 1);
+        }
+      },
+      nextLesson() {
+        if (this.currentLessonIdx === this.state.stocksCompleted) {
+          this.state.stocksCompleted += 1;
+          saveState(this.state);
+        }
+        
+        if (this.currentLessonIdx < LESSONS.stocks.length - 1) {
+          if (this.currentLessonIdx + 1 <= this.state.stocksCompleted) {
+            this.openLesson(this.currentLessonIdx + 1);
+          } else {
+            this.renderList();
+          }
+        } else {
+          this.renderList();
+        }
+      },
+      drawChart() {
+        if (this.chart) {
+          this.chart.destroy();
+        }
+        
+        const ctx = document.getElementById('stockChart').getContext('2d');
+        
+        function generateData() {
+          let date = luxon.DateTime.now().minus({ days: 30 });
+          let data = [];
+          let close = 100;
+          
+          for (let i = 0; i < 30; i++) {
+            let open = close + (Math.random() - 0.5) * 2;
+            let high = open + Math.random() * 5;
+            let low = open - Math.random() * 5;
+            close = open + (Math.random() - 0.5) * 8;
+            
+            if (open > close) {
+              if (high < open) high = open;
+              if (low > close) low = close;
+            } else {
+              if (high < close) high = close;
+              if (low > open) low = open;
+            }
+            
+            data.push({
+              x: date.valueOf(),
+              o: open,
+              h: high,
+              l: low,
+              c: close
+            });
+            date = date.plus({ days: 1 });
+          }
+          return data;
+        }
+
+        const candleData = generateData();
+
+        this.chart = new Chart(ctx, {
+          type: 'candlestick',
+          data: {
+            datasets: [{
+              label: 'Stock Price',
+              data: candleData,
+              color: {
+                up: '#00ff9d',
+                down: '#ff3366',
+                unchanged: '#8b92a5',
+              }
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: {
+                type: 'time',
+                time: { unit: 'day', displayFormats: { day: 'MMM d' } },
+                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                ticks: { color: '#8b92a5' }
+              },
+              y: {
+                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                ticks: { color: '#8b92a5' }
+              }
+            }
+          }
+        });
+      }
+    };
+    
+    window.app = stocksApp;
+    function initStocksPage() {
+      stocksApp.init();
+    }
+  </script>
+</body>
+</html>

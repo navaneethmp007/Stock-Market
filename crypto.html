@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MoneyLab - Crypto Learning</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="page-header fade-in" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <a href="index.html" class="back-btn" aria-label="Go back" style="display: inline-flex; justify-content: center; align-items: center; width: 40px; height: 40px; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2 style="margin: 0;">Bitcoin & Crypto</h2>
+      </div>
+      <button id="theme-toggle" class="btn btn-icon" aria-label="Toggle dark mode" style="padding: 10px; border-radius: 50%; width: 42px; height: 42px; display: flex; justify-content: center; align-items: center; background: var(--surface); color: var(--text); border: 1px solid rgba(15,22,40,0.04); box-shadow: var(--elevation-1);">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </header>
+
+    <main class="dashboard-content fade-in delay-1">
+      
+      <!-- 3D Coin Header -->
+      <div style="display: flex; justify-content: center; margin-bottom: 24px;">
+        <div id="coin-container" style="width: 150px; height: 150px;" aria-hidden="true"></div>
+      </div>
+      
+      <!-- Live Crypto Price Indicator -->
+      <div class="price-tag" id="btc-price-tag">
+        <i class="fa-brands fa-bitcoin"></i> <span>BTC: Loading...</span>
+      </div>
+      
+      <div id="lesson-view" style="display: none;">
+        <div class="lesson-content">
+          <h2 id="current-lesson-title">Lesson Title</h2>
+          <div id="current-lesson-text"></div>
+        </div>
+        
+        <div class="lesson-navigation">
+          <button class="btn btn-disabled" id="prev-lesson-btn" onclick="app.prevLesson()"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+          <button class="btn btn-primary" id="next-lesson-btn" onclick="app.nextLesson()">Next <i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </div>
+      
+      <div id="list-view">
+        <h3 class="section-title">Your Lessons</h3>
+        <div class="lesson-list" id="crypto-lesson-list">
+          <!-- Populated by JS -->
+        </div>
+
+        <h3 class="section-title" style="margin-top: 32px;">Crypto Glossary</h3>
+        <div class="grid-cards">
+          <div class="card premium-card">
+            <div class="card-content">
+              <h3>HODL</h3>
+              <p>Slang for holding onto a cryptocurrency rather than selling it.</p>
+            </div>
+          </div>
+          <div class="card premium-card">
+            <div class="card-content">
+              <h3>Fiat</h3>
+              <p>Government-issued currency (like USD or EUR).</p>
+            </div>
+          </div>
+          <div class="card premium-card">
+            <div class="card-content">
+              <h3>Altcoin</h3>
+              <p>Any cryptocurrency that isn't Bitcoin (e.g., Ethereum).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+    </main>
+  </div>
+  <script src="./script.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchBtcPrice();
+      initCryptoPage();
+    });
+
+    function fetchBtcPrice() {
+      fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true')
+        .then(res => res.json())
+        .then(data => {
+          const btc = data.bitcoin;
+          const tag = document.getElementById('btc-price-tag');
+          const priceStr = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(btc.usd);
+          const change = btc.usd_24h_change;
+          
+          let icon = change >= 0 ? '<i class="fa-solid fa-arrow-trend-up"></i>' : '<i class="fa-solid fa-arrow-trend-down"></i>';
+          tag.innerHTML = `<i class="fa-brands fa-bitcoin"></i> <span>${priceStr}</span> ${icon} ${Math.abs(change).toFixed(2)}%`;
+          
+          if (change >= 0) {
+            tag.classList.add('positive-trend');
+          } else {
+            tag.classList.add('negative-trend');
+          }
+        })
+        .catch(err => {
+          console.error("Couldn't fetch BTC price", err);
+          document.getElementById('btc-price-tag').innerHTML = `<i class="fa-brands fa-bitcoin"></i> <span>Price Unavailable</span>`;
+        });
+    }
+
+    const cryptoApp = {
+      currentLessonIdx: 0,
+      state: loadState(),
+      init() {
+        this.renderList();
+      },
+      renderList() {
+        document.getElementById('lesson-view').style.display = 'none';
+        document.getElementById('list-view').style.display = 'block';
+        
+        const listEl = document.getElementById('crypto-lesson-list');
+        listEl.innerHTML = '';
+        
+        LESSONS.crypto.forEach((lesson, idx) => {
+          const isCompleted = idx < this.state.cryptoCompleted;
+          const isUnlocked = idx === this.state.cryptoCompleted;
+          const isLocked = idx > this.state.cryptoCompleted;
+          
+          let statusClass = 'locked';
+          let statusIcon = '<i class="fa-solid fa-lock"></i>';
+          
+          if (isCompleted) {
+            statusClass = 'completed';
+            statusIcon = '<i class="fa-solid fa-check"></i>';
+          } else if (isUnlocked) {
+            statusClass = 'unlocked';
+            statusIcon = '<i class="fa-solid fa-play"></i>';
+          }
+          
+          const el = document.createElement('div');
+          el.className = `lesson-item ${statusClass}`;
+          el.innerHTML = `
+            <div class="lesson-day-badge">D${lesson.day}</div>
+            <div class="lesson-meta">
+              <h4>${lesson.title}</h4>
+              <p>${lesson.desc}</p>
+            </div>
+            <div class="lesson-status">${statusIcon}</div>
+          `;
+          
+          if (!isLocked) {
+           el.onclick = () => this.openLesson(idx);
+          }
+          
+          listEl.appendChild(el);
+        });
+      },
+      openLesson(idx) {
+        this.currentLessonIdx = idx;
+        document.getElementById('list-view').style.display = 'none';
+        document.getElementById('lesson-view').style.display = 'block';
+        
+        const lesson = LESSONS.crypto[idx];
+        document.getElementById('current-lesson-title').innerText = `Day ${lesson.day}: ${lesson.title}`;
+        
+        let text = '';
+        if (idx === 0) text = "<p>Bitcoin is the first decentralized digital currency. It allows people to send money anywhere in the world without a bank or middleman.</p>";
+        else if (idx === 1) text = "<p>A blockchain is a digital ledger (a record-book) distributed across many computers. Once data is written to it, it is nearly impossible to change.</p>";
+        else if (idx === 2) text = "<p>Bitcoin has value because it is scarce (only 21 million will ever exist) and people agree it has value, similar to gold.</p>";
+        else if (idx === 3) text = "<p>Mining is the process of using powerful computers to secure the network and process transactions. Miners are rewarded with new Bitcoin.</p>";
+        else if (idx === 4) text = "<p>A crypto wallet doesn't store your coins; it stores your <strong>private keys</strong> (passwords) that prove your ownership of coins on the blockchain.</p>";
+        else if (idx === 5) text = "<p>Exchanges like Coinbase or Binance are digital marketplaces where you can buy and sell crypto using fiat money.</p>";
+        
+        document.getElementById('current-lesson-text').innerHTML = text;
+        
+        const prevBtn = document.getElementById('prev-lesson-btn');
+        const nextBtn = document.getElementById('next-lesson-btn');
+        
+        prevBtn.className = idx === 0 ? 'btn btn-disabled' : 'btn btn-primary';
+        
+        if (idx === this.state.cryptoCompleted) {
+          nextBtn.innerHTML = 'Complete Lesson <i class="fa-solid fa-check"></i>';
+          nextBtn.className = 'btn btn-primary';
+        } else if (idx < this.state.cryptoCompleted) {
+          nextBtn.innerHTML = 'Next Lesson <i class="fa-solid fa-arrow-right"></i>';
+          nextBtn.className = idx === LESSONS.crypto.length - 1 ? 'btn btn-disabled' : 'btn btn-primary';
+        }
+      },
+      prevLesson() {
+        if (this.currentLessonIdx > 0) this.openLesson(this.currentLessonIdx - 1);
+      },
+      nextLesson() {
+        if (this.currentLessonIdx === this.state.cryptoCompleted) {
+          this.state.cryptoCompleted += 1;
+          saveState(this.state);
+        }
+        
+        if (this.currentLessonIdx < LESSONS.crypto.length - 1) {
+          if (this.currentLessonIdx + 1 <= this.state.cryptoCompleted) {
+            this.openLesson(this.currentLessonIdx + 1);
+          } else {
+            this.renderList();
+          }
+        } else {
+          this.renderList();
+        }
+      }
+    };
+    
+    window.app = cryptoApp;
+    function initCryptoPage() {
+      cryptoApp.init();
+    }
+  </script>
+  <script src="./threejs-setup.js" type="module"></script>
+</body>
+</html>
